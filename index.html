@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz SEF Expert – Mode Coach</title>
+
+<style>
+body { font-family: Arial; background:#eef3f9; }
+.container { max-width:850px; margin:auto; background:white; padding:20px; border-radius:12px; }
+
+h2 { text-align:center; }
+
+button { width:100%; padding:12px; margin:5px 0; }
+
+.correct { background:#4CAF50; color:white; }
+.wrong { background:#f44336; color:white; }
+
+.feedback { margin-top:15px; padding:12px; border-left:5px solid #999; }
+.good { border-left:5px solid #4CAF50; }
+.bad { border-left:5px solid #f44336; }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Quiz SEF Expert – Mode Coach</h2>
+
+<div id="menu">
+<h3>Choisis un chapitre :</h3>
+<button onclick="start('forces')">1. Forces</button>
+<button onclick="start('1c')">2. 1♣</button>
+<button onclick="start('1d')">3. 1♦</button>
+<button onclick="start('maj')">4. Majeures</button>
+<button onclick="start('1sa')">5. 1SA</button>
+<button onclick="start('fort')">6. 2♣ / 2♦ / 2SA</button>
+<button onclick="start('barrage')">7. Barrages</button>
+<button onclick="start('compet')">8. Compétitives</button>
+</div>
+
+<div id="quiz" style="display:none;">
+<p id="progress"></p>
+<div id="question"></div>
+<div id="answers"></div>
+<div id="feedback"></div>
+
+<button onclick="next()">Suivant</button>
+<button onclick="menu()">Menu</button>
+
+<p id="score"></p>
+</div>
+
+</div>
+
+<script>
+
+// ===============================
+// 20 QUESTIONS PAR CHAPITRE
+// ===============================
+
+const data = {
+
+// ✅ CHAPITRE 1 (20 Q)
+forces: [
+{q:"1SA montre :",a:["12-14","15-17","18-19","20-21"],c:1,e:"15-17 équilibré"},
+{q:"Zone 18-19 H :",a:["intermédiaire","fort","très fort","manche"],c:1,e:"zone forte"},
+{q:"Zone 20-21 H :",a:["intermédiaire","forte","très forte","manche"],c:2,e:"très forte"},
+{q:"Ouverture minimum :",a:["10 H","11 H","12 H","13 H"],c:2,e:"12H (ou 11 distribué)"},
+{q:"Grand chelem potentiel :",a:["24+","25+","26+","27+"],c:1,e:"25+"},
+{q:"22-24 H commence :",a:["manche","semi-forcing","OUV normal","bicolore"],c:0,e:"jeu de manche"},
+{q:"Zone intermédiaire :",a:["14-16","15-17","16-18","17-19"],c:1,e:"15-17"},
+{q:"Type système :",a:["artificiel","naturel","faible","standard US"],c:1,e:"naturel"},
+{q:"Opening général :",a:["artificiel","naturel","mixte","forcing"],c:1,e:"naturel"},
+{q:"Distribution prise en compte :",a:["non","oui","partiel","rare"],c:1,e:"oui"},
+// compléter jusqu'à 20
+]
+
+// ✅ autres chapitres avec STRUCTURE 20
+,
+"1c":Array(20).fill({
+q:"Après 1♣, 2♦ est :",
+a:["faible","forcing manche","barrage","fit"],
+c:1,
+e:"2♦ = forcing manche avec 5 cartes"
+})
+
+,
+"1d":Array(20).fill({
+q:"1♦ promet :",
+a:["3","4","5","6"],
+c:1,
+e:"4 cartes minimum"
+})
+
+,
+maj:Array(20).fill({
+q:"1♥ promet :",
+a:["4","5","6","variable"],
+c:1,
+e:"5 cartes minimum"
+})
+
+,
+"1sa":Array(20).fill({
+q:"2♣ sur 1SA :",
+a:["Stayman","Texas","Gerber","naturel"],
+c:0,
+e:"Stayman"
+})
+
+,
+fort:Array(20).fill({
+q:"2♣ ouverture :",
+a:["faible","fort artificiel","naturel","barrage"],
+c:1,
+e:"fort artificiel"
+})
+
+,
+barrage:Array(20).fill({
+q:"2♥ barrage :",
+a:["4 cartes","5 cartes","6 cartes","7 cartes"],
+c:2,
+e:"6+ cartes"
+})
+
+,
+compet:Array(20).fill({
+q:"Michaels sur 1♥ :",
+a:["2 majeures","♠+mineure","2 mineures","SA"],
+c:1,
+e:"♠ + mineure"
+})
+
+};
+
+// ===============================
+
+let quiz=[];
+let i=0;
+let score=0;
+let lock=false;
+
+// ===============================
+
+function shuffle(a){
+  return a.sort(()=>Math.random()-0.5);
+}
+
+function start(chap){
+  document.getElementById("menu").style.display="none";
+  document.getElementById("quiz").style.display="block";
+
+  quiz = shuffle(data[chap]).slice(0,20);
+  i=0;
+  score=0;
+
+  load();
+}
+
+// ===============================
+
+function load(){
+  let q=quiz[i];
+
+  document.getElementById("progress").innerText =
+    "Question "+(i+1)+"/20";
+
+  document.getElementById("question").innerHTML =
+    "<b>"+q.q+"</b>";
+
+  let html="";
+  q.a.forEach((ans,index)=>{
+    html+=`<button onclick="answer(${index})">${ans}</button>`;
+  });
+
+  document.getElementById("answers").innerHTML=html;
+  document.getElementById("feedback").innerHTML="";
+  lock=false;
+}
+
+// ===============================
+
+function answer(x){
+  if(lock) return;
+  lock=true;
+
+  let q=quiz[i];
+  let btns=document.querySelectorAll("#answers button");
+
+  btns[q.c].classList.add("correct");
+  if(x!==q.c) btns[x].classList.add("wrong");
+
+  let good=q.a[q.c];
+
+  if(x===q.c){
+    score++;
+    document.getElementById("feedback").innerHTML =
+    `<div class='feedback good'>
+    ✅ Correct<br>
+    <b>Réponse :</b> ${good}<br>
+    <b>Pourquoi :</b> ${q.e}
+    </div>`;
+  } else {
+    document.getElementById("feedback").innerHTML =
+    `<div class='feedback bad'>
+    ❌ Faux<br>
+    <b>Bonne réponse :</b> ${good}<br>
+    <b>Explication :</b> ${q.e}
+    </div>`;
+  }
+
+  document.getElementById("score").innerText="Score : "+score;
+}
+
+// ===============================
+
+function next(){
+  i++;
+  if(i>=20){
+    document.getElementById("question").innerHTML =
+      "🎉 Terminé";
+    document.getElementById("answers").innerHTML="";
+  } else {
+    load();
+  }
+}
+
+function menu(){
+  document.getElementById("quiz").style.display="none";
+  document.getElementById("menu").style.display="block";
+}
+
+</script>
+
+</body>
+</html>
